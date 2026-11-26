@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Material de apoio — Síntese de Alto Nível de Circuitos e Processadores Digitais</title>
+<style>
+:root{--principal:#1F4E79;--acento:#C55A11;--fundo:#F4F7FB;--texto:#1d2733;--borda:#d6dee8}
+*{box-sizing:border-box}
+body{margin:0;font-family:Georgia,'Times New Roman',serif;color:var(--texto);background:#fff;line-height:1.55}
+header{background:var(--principal);color:#fff;padding:28px 16px}
+header .c,main{max-width:880px;margin:0 auto}
+header h1{font-family:Helvetica,Arial,sans-serif;font-size:1.5rem;margin:0 0 6px}
+header p{margin:0;opacity:.9;font-family:Helvetica,Arial,sans-serif}
+header nav{margin-top:10px;font-family:Helvetica,Arial,sans-serif;font-size:.9rem}
+header nav a{color:#fff}
+main{padding:8px 16px 40px}
+h2{font-family:Helvetica,Arial,sans-serif;color:var(--principal);font-size:1.2rem;
+   border-bottom:2px solid var(--acento);padding-bottom:4px;margin-top:32px}
+ul.mat{list-style:none;padding:0;margin:0}
+ul.mat li{background:var(--fundo);border-left:4px solid var(--principal);padding:12px 14px;margin:10px 0;border-radius:4px}
+ul.mat a{font-family:'Courier New',monospace;font-weight:bold;color:var(--principal);word-break:break-all}
+.nota{font-size:.92rem;color:#4a5866}
+footer{max-width:880px;margin:0 auto;padding:16px;border-top:1px solid var(--borda);font-size:.85rem;color:#4a5866}
+</style>
+</head>
+<body>
+<header><div class="c">
+<h1>Síntese de Alto Nível de Circuitos e Processadores Digitais</h1>
+<p>Material de apoio do livro: planilhas, simuladores e gabaritos.</p>
+<nav><a href="en/">English</a></nav>
+</div></header>
+<main>
+<p class="nota">O material está organizado pelos capítulos do livro. Cada pasta tem o mesmo nome que o livro cita (por exemplo, cap12/).</p>
+<h2 id="cap12">Capítulo 12 — Execução especulativa fora de ordem</h2>
+<ul class="mat">
+<li><a href="cap12/Placar_CDC6600_exemplo.xlsx" download>Placar_CDC6600_exemplo.xlsx</a><br>Placar do CDC 6600: o exemplo do capítulo executado ciclo a ciclo, uma aba por ciclo (64 ciclos), com as mudanças em amarelo. A aba “Ciclo 0” é o modelo vazio para os exercícios.</li>
+<li><a href="cap12/Tomasulo_exemplo.xlsx" download>Tomasulo_exemplo.xlsx</a><br>Algoritmo de Tomasulo: o mesmo exemplo, uma aba por ciclo (57 ciclos).</li>
+<li><a href="cap12/placar_tomasulo.py" download>placar_tomasulo.py</a><br>Simulador didático do placar e do Tomasulo, em Python 3, que gerou as tabelas, os gabaritos e as planilhas. Rode “python3 placar_tomasulo.py” para ver os dois exemplos; mude o programa ou as latências no início do arquivo.</li>
+</ul>
+</main>
+<footer>Os arquivos são gerados pelos mesmos programas que produzem as tabelas e os gabaritos do livro.</footer>
+</body>
+</html>
