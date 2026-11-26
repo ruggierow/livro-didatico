@@ -20,7 +20,16 @@ Convenções (as do livro; seguem as de Hennessy e Patterson):
   * ROB opcional (Tomasulo): efetivação em ordem, uma por ciclo, no ciclo seguinte
     ao da escrita.
 
-Uso: placar_tomasulo.py            (imprime os dois exemplos do livro)
+ATENÇÃO: é um programa de TERMINAL. A saída é só texto na tela: ele não abre
+janela e NÃO gera planilha. As planilhas do site (uma aba por ciclo) foram
+produzidas a partir dele por outro programa, planilhas_placar_tomasulo.py.
+
+Uso (no Terminal, na pasta onde está este arquivo):
+  python3 placar_tomasulo.py     imprime os ciclos de cada instrução nos dois
+                                 exemplos do livro, no placar e no Tomasulo
+Colunas: I = emissão; R = leitura dos operandos (placar); X = execução;
+         W = escrita do resultado; C = efetivação (Tomasulo com ROB).
+Para mudar o programa ou as latências, edite EXEMPLO, RENOMEIA e LAT abaixo.
 """
 import re
 
@@ -261,3 +270,6 @@ if __name__ == "__main__":
         tabela(placar(prog), "placar")
         print("=====", nome, "Tomasulo (+ROB)")
         tabela(tomasulo(prog, rob=True), "tom")
+    print()
+    print("(Saída só no terminal: este programa não gera planilha. As planilhas do site,")
+    print(" uma aba por ciclo, foram geradas a partir dele por planilhas_placar_tomasulo.py.)")
