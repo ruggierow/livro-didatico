@@ -1,8 +1,9 @@
-# Placar e Tomasulo com o seu programa — capítulo 12
+# Placar e Tomasulo com o seu programa — capítulo 15
 
 *English version below.*
 
-Dois programas em Python 3 acompanham o capítulo 12 do livro:
+Dois programas em Python 3 acompanham o capítulo 15 do livro, "Execução especulativa fora de
+ordem" (a pasta continua se chamando `cap12`):
 
 | Arquivo | O que faz |
 |---|---|
@@ -10,7 +11,7 @@ Dois programas em Python 3 acompanham o capítulo 12 do livro:
 | `planilhas_placar_tomasulo.py` | Gera duas planilhas Excel, uma do placar e uma do Tomasulo, com uma aba por ciclo e as mudanças em amarelo. Precisa do `placar_tomasulo.py` na mesma pasta |
 
 Sem nada além do nome, os dois rodam os exemplos do livro e dão exatamente as
-tabelas e as planilhas do capítulo 12. Com um arquivo de texto, rodam o **seu**
+tabelas e as planilhas do capítulo 15. Com um arquivo de texto, rodam o **seu**
 programa.
 
 ## 1. Instalar
@@ -34,7 +35,7 @@ fmul.d f6, f0, f2      # a·x[0]
 fadd.d f8, f6, f4      # a·x[0] + y[0]
 ```
 
-- **Instruções:** `fld`, `fadd.d`, `fsub.d`, `fmul.d`, `fdiv.d`, as do capítulo 12.
+- **Instruções:** `fld`, `fadd.d`, `fsub.d`, `fmul.d`, `fdiv.d`, as do capítulo 15.
 - **Registradores:** de `f0` a `f31`. No `fld`, o endereço é `deslocamento(xN)`, com `x0` a `x31`.
 - **Comentários:** começam com `#`, numa linha só deles ou no fim de uma instrução.
 - **Espaços, tabulações e maiúsculas:** livres.
@@ -68,7 +69,7 @@ erro: linha 3: fadd.d precisa de 3 registradores (rd, rs1, rs2)
 
 ## 4. A máquina simulada
 
-São as convenções do capítulo 12, iguais nos exemplos do livro e no seu programa:
+São as convenções do capítulo 15, iguais nos exemplos do livro e no seu programa:
 
 - **Emissão:** uma instrução por ciclo, em ordem.
 - **Placar:** unidades Integer (loads), Mult1, Mult2, Add (soma e subtração) e Divide.
@@ -94,9 +95,9 @@ grava as planilhas `.xlsx`.
 
 ---
 
-# Scoreboard and Tomasulo with your own program — chapter 12
+# Scoreboard and Tomasulo with your own program — chapter 15
 
-Two Python 3 programs come with chapter 12 of the book:
+Two Python 3 programs come with chapter 15 of the book, "Speculative out-of-order execution" (the folder is still called `cap12`):
 
 | File | What it does |
 |---|---|
@@ -104,7 +105,7 @@ Two Python 3 programs come with chapter 12 of the book:
 | `planilhas_placar_tomasulo.py` | Generates two Excel spreadsheets, one for the scoreboard and one for Tomasulo, with one tab per cycle and the changes in yellow. It needs `placar_tomasulo.py` in the same folder |
 
 With no arguments, both run the book's examples and give exactly the tables and
-spreadsheets of chapter 12. Given a text file, they run **your** program. The
+spreadsheets of chapter 15. Given a text file, they run **your** program. The
 programs' messages and the spreadsheets are in Portuguese.
 
 ## 1. Install
@@ -128,7 +129,7 @@ fmul.d f6, f0, f2      # a·x[0]
 fadd.d f8, f6, f4      # a·x[0] + y[0]
 ```
 
-- **Instructions:** `fld`, `fadd.d`, `fsub.d`, `fmul.d`, `fdiv.d`, those of chapter 12.
+- **Instructions:** `fld`, `fadd.d`, `fsub.d`, `fmul.d`, `fdiv.d`, those of chapter 15.
 - **Registers:** `f0` to `f31`. In `fld`, the address is `offset(xN)`, with `x0` to `x31`.
 - **Comments:** start with `#`, on a line of their own or after an instruction.
 - **Spaces, tabs and capitals:** free.
@@ -163,7 +164,7 @@ erro: linha 3: fadd.d precisa de 3 registradores (rd, rs1, rs2)
 
 ## 4. The simulated machine
 
-These are the conventions of chapter 12, the same for the book's examples and
+These are the conventions of chapter 15, the same for the book's examples and
 for your program:
 
 - **Issue:** one instruction per cycle, in order.

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Simulador DIDÁTICO do placar (CDC 6600) e do algoritmo de Tomasulo (IBM 360/91),
-usado para gerar, com uma convenção única, as tabelas ciclo a ciclo do cap. 12
+usado para gerar, com uma convenção única, as tabelas ciclo a ciclo do cap. 15
 (exemplos e gabaritos dos exercícios de execução manual).
 
 Convenções (as do livro; seguem as de Hennessy e Patterson):

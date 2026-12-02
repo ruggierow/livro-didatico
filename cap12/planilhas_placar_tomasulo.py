@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Gera as planilhas de apoio à execução manual do cap. 12: uma para o placar
+"""Gera as planilhas de apoio à execução manual do cap. 15: uma para o placar
 (CDC 6600) e uma para o algoritmo de Tomasulo, com uma aba por ciclo, no mesmo
 leiaute da planilha das aulas do autor (Planilha_Tomasulo.xlsx).
 
@@ -297,7 +297,7 @@ def gera(saida: Path, programa=None, lat=p.LAT, nome=None):
     livro = programa is None
     if livro:
         programa = p.EXEMPLO
-    de_quem = "do exemplo do capítulo 12" if livro else f"de {nome}"
+    de_quem = "do exemplo do capítulo 15" if livro else f"de {nome}"
     arq_placar = "Placar_CDC6600_exemplo.xlsx" if livro else f"Placar_{nome}.xlsx"
     arq_tom = "Tomasulo_exemplo.xlsx" if livro else f"Tomasulo_{nome}.xlsx"
     saida.mkdir(parents=True, exist_ok=True)
@@ -308,7 +308,7 @@ def gera(saida: Path, programa=None, lat=p.LAT, nome=None):
         "Tempo: ciclos de execução que ainda faltam."])
     origem = ("texto", [
         "Gerado por ferramentas/planilhas_placar_tomasulo.py a partir do simulador didático",
-        "ferramentas/placar_tomasulo.py, com as convenções do capítulo 12 do livro."])
+        "ferramentas/placar_tomasulo.py, com as convenções do capítulo 15 do livro."])
     # placar
     s = p.placar(programa, lat)
     wb = Workbook()

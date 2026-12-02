@@ -1,5 +1,5 @@
 // =====================================================================
-//  placar_tomasulo.js - the chapter 12 teaching simulator (CDC 6600
+//  placar_tomasulo.js - the chapter 15 teaching simulator (CDC 6600
 //  scoreboard and Tomasulo's algorithm) for the browser.
 //
 //  A line-by-line translation of ../placar_tomasulo.py, which stays the

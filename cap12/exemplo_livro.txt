@@ -1,4 +1,4 @@
-# O exemplo do capítulo 12 (o mesmo das planilhas do livro).
+# O exemplo do capítulo 15 (o mesmo das planilhas do livro).
 # Uma instrução por linha; comentários começam com #.
 fld    f2, 0(x1)       # f2  = Mem[x1]
 fld    f4, 8(x1)       # f4  = Mem[x1+8]
