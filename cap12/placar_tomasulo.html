@@ -1,0 +1,447 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Placar e Tomasulo</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: a blue band (the book's support page), the program and latencies on top,
+   then one tab per algorithm: the summary of cycles and the tables of each cycle. */
+:root{
+  --azul:#1F4E79; --azul-botao:#1F4E79; --laranja:#C55A11; --fundo:#ffffff; --cartao:#F4F7FB;
+  --texto:#1d2733; --suave:#4a5866; --borda:#d6dee8; --cab:#DDE5F0; --mudou:#FFF06A; --mudou-texto:#1d2733;
+  --erro-fundo:#FDECEA; --erro-texto:#8A1C12; --link:#1F4E79;
+  --f-texto:Georgia,'Times New Roman',serif; --f-ui:Helvetica,Arial,sans-serif;
+  --f-mono:'SF Mono',Menlo,Consolas,'Courier New',monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --azul:#1d3a57; --azul-botao:#2f6aa3; --laranja:#e0874a; --fundo:#11161d; --cartao:#18212b;
+  --texto:#e4e9ef; --suave:#a4b1bf; --borda:#2b3744; --cab:#22303f; --mudou:#d9c21c; --mudou-texto:#11161d;
+  --erro-fundo:#3a1a17; --erro-texto:#f5b4ab; --link:#8cc0ee; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --azul:#1d3a57; --azul-botao:#2f6aa3; --laranja:#e0874a; --fundo:#11161d; --cartao:#18212b;
+  --texto:#e4e9ef; --suave:#a4b1bf; --borda:#2b3744; --cab:#22303f; --mudou:#d9c21c; --mudou-texto:#11161d;
+  --erro-fundo:#3a1a17; --erro-texto:#f5b4ab; --link:#8cc0ee; color-scheme:dark}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--fundo);color:var(--texto);font-family:var(--f-ui);font-size:15px;line-height:1.45}
+.envolve{max-width:1100px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header.banda{background:var(--azul);color:#fff;padding-block:calc(env(safe-area-inset-top,0px) + 18px) 16px}
+.topo{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between}
+header h1{font-size:1.35rem;margin:0;text-wrap:balance}
+header p{margin:4px 0 0;opacity:.9;font-size:.92rem}
+.idiomas{display:flex;gap:6px}
+.idiomas button{font:inherit;font-size:.85rem;padding:4px 12px;border-radius:4px;border:1px solid rgba(255,255,255,.6);background:transparent;color:#fff;cursor:pointer}
+.idiomas button[aria-pressed="true"]{background:#fff;color:#1F4E79;font-weight:bold}
+button:focus-visible,textarea:focus-visible,input:focus-visible,[role="tab"]:focus-visible{outline:2px solid var(--laranja);outline-offset:2px}
+main{padding-block:16px 40px;display:flex;flex-direction:column;gap:18px}
+.entrada{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:16px}
+@media (max-width:760px){.entrada{grid-template-columns:minmax(0,1fr)}}
+.painel{background:var(--cartao);border:1px solid var(--borda);border-radius:6px;padding:14px;min-width:0;display:flex;flex-direction:column;gap:10px}
+.painel h2{font-size:1rem;margin:0}
+label.rot{font-size:.85rem;color:var(--suave)}
+textarea{width:100%;min-height:15rem;resize:vertical;font-family:var(--f-mono);font-size:.9rem;line-height:1.5;padding:8px 10px;border:1px solid var(--borda);border-radius:4px;background:var(--fundo);color:var(--texto);tab-size:8}
+.linha-botoes{display:flex;flex-wrap:wrap;gap:8px}
+button.sec,button.pri{font:inherit;font-size:.88rem;padding:6px 12px;border-radius:4px;cursor:pointer}
+button.sec{background:var(--fundo);color:var(--texto);border:1px solid var(--borda)}
+button.pri{background:var(--azul-botao);color:#fff;border:1px solid var(--azul-botao);font-weight:bold;padding:8px 18px}
+.lats{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px}
+.lats label{display:flex;flex-direction:column;gap:2px;font-family:var(--f-mono);font-size:.85rem}
+.lats input{font:inherit;width:100%;padding:5px 8px;border:1px solid var(--borda);border-radius:4px;background:var(--fundo);color:var(--texto)}
+.nota{font-size:.84rem;color:var(--suave);margin:0}
+.status{margin:0;font-size:.88rem;color:var(--texto);background:var(--cartao);border-left:3px solid var(--azul-botao);padding:6px 10px;border-radius:0 4px 4px 0}
+.status.pisca{animation:pisca .9s ease-out}
+@keyframes pisca{from{background:var(--mudou);color:var(--mudou-texto)}to{background:var(--cartao);color:var(--texto)}}
+@media (prefers-reduced-motion: reduce){.status.pisca{animation:none}}
+.erro{background:var(--erro-fundo);color:var(--erro-texto);border-radius:4px;padding:8px 12px;font-family:var(--f-mono);font-size:.88rem}
+.abas{display:flex;gap:4px;border-bottom:2px solid var(--laranja)}
+.abas button{font:inherit;font-weight:bold;padding:8px 16px;border:1px solid var(--borda);border-bottom:none;border-radius:6px 6px 0 0;background:var(--cartao);color:var(--suave);cursor:pointer}
+.abas button[aria-selected="true"]{background:var(--azul-botao);color:#fff;border-color:var(--azul-botao)}
+.resultado{display:flex;flex-direction:column;gap:14px}
+h3{font-size:.98rem;margin:0}
+.total{font-family:var(--f-ui);font-size:.92rem;color:var(--suave)}
+.rolar{overflow-x:auto;border:1px solid var(--borda);border-radius:6px;max-width:100%}
+table{border-collapse:collapse;font-size:.85rem;font-variant-numeric:tabular-nums;white-space:nowrap}
+th,td{border:1px solid var(--borda);padding:4px 9px;text-align:center}
+th{background:var(--cab);font-weight:bold}
+td.mono,th.mono{font-family:var(--f-mono)}
+td.nome{font-weight:bold}
+td.mudou{background:var(--mudou);color:var(--mudou-texto)}
+tr.sep td{border:none;height:6px;padding:0}
+.navega{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;position:sticky;top:env(safe-area-inset-top,0px);background:var(--fundo);padding-block:8px;z-index:2;border-bottom:1px solid var(--borda)}
+.navega button{font:inherit;min-width:2.4rem;padding:5px 10px;border:1px solid var(--borda);border-radius:4px;background:var(--cartao);color:var(--texto);cursor:pointer}
+.navega input[type=range]{flex:1 1 220px;min-width:0;accent-color:var(--azul-botao)}
+.relogio{font-weight:bold;font-size:1rem;min-width:9.5rem}
+.grade-ciclo{display:flex;flex-direction:column;gap:12px}
+.lado{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start}
+.lado > div{min-width:0;max-width:100%}
+footer{color:var(--suave);font-size:.84rem;border-top:1px solid var(--borda);padding-block:14px 30px}
+footer a{color:var(--link)}
+[data-l="en"] [lang="pt"], [data-l="pt"] [lang="en"]{display:none}
+</style>
+</head>
+<body>
+<div id="raiz" data-l="pt">
+<header class="banda"><div class="envolve topo">
+  <div>
+    <h1><span lang="pt">Placar e Tomasulo</span><span lang="en">Scoreboard and Tomasulo</span></h1>
+    <p><span lang="pt">Capítulo 12: o seu programa executado ciclo a ciclo no placar do CDC 6600 e no algoritmo de Tomasulo.</span><span lang="en">Chapter 12: your program run cycle by cycle on the CDC 6600 scoreboard and on Tomasulo's algorithm.</span></p>
+  </div>
+  <div class="idiomas" role="group" aria-label="Idioma / Language">
+    <button type="button" id="bt-pt" aria-pressed="true">PT</button>
+    <button type="button" id="bt-en" aria-pressed="false">EN</button>
+  </div>
+</div></header>
+
+<main class="envolve">
+<section class="entrada">
+  <div class="painel">
+    <h2><label for="programa"><span lang="pt">Programa</span><span lang="en">Program</span></label></h2>
+    <textarea id="programa" spellcheck="false" autocomplete="off"></textarea>
+    <p class="nota"><span lang="pt">Uma instrução por linha: <code>fld</code>, <code>fadd.d</code>, <code>fsub.d</code>, <code>fmul.d</code>, <code>fdiv.d</code>; registradores f0 a f31; o endereço do fld é <code>desl(xN)</code>. Comentários começam com #.</span><span lang="en">One instruction per line: <code>fld</code>, <code>fadd.d</code>, <code>fsub.d</code>, <code>fmul.d</code>, <code>fdiv.d</code>; registers f0 to f31; the fld address is <code>offset(xN)</code>. Comments start with #.</span></p>
+    <div class="linha-botoes">
+      <button type="button" class="sec" id="ex-livro"><span lang="pt">Exemplo do livro</span><span lang="en">Book example</span></button>
+      <button type="button" class="sec" id="ex-renomeia"><span lang="pt">Exemplo de renomeação</span><span lang="en">Renaming example</span></button>
+      <button type="button" class="sec" id="ex-longo"><span lang="pt">Exemplo de 10 instruções</span><span lang="en">10-instruction example</span></button>
+    </div>
+  </div>
+  <div class="painel">
+    <h2><span lang="pt">Latências de execução (ciclos)</span><span lang="en">Execution latencies (cycles)</span></h2>
+    <div class="lats" id="lats"></div>
+    <p class="nota"><span lang="pt">A escrita do resultado ocupa mais 1 ciclo.</span><span lang="en">Writing the result takes 1 more cycle.</span></p>
+    <div class="linha-botoes">
+      <button type="button" class="sec" id="lat-livro"><span lang="pt">Valores do livro</span><span lang="en">Book values</span></button>
+    </div>
+    <div class="linha-botoes" style="margin-top:auto">
+      <button type="button" class="pri" id="simular"><span lang="pt">Simular</span><span lang="en">Simulate</span></button>
+    </div>
+    <p class="status" id="status" role="status" aria-live="polite" hidden></p>
+    <div class="erro" id="erro" role="alert" hidden></div>
+  </div>
+</section>
+
+<section class="resultado" id="resultado" hidden>
+  <div class="abas" role="tablist">
+    <button type="button" role="tab" id="aba-placar" aria-selected="true" aria-controls="vista"><span lang="pt">Placar (CDC 6600)</span><span lang="en">Scoreboard (CDC 6600)</span></button>
+    <button type="button" role="tab" id="aba-tom" aria-selected="false" aria-controls="vista">Tomasulo</button>
+  </div>
+  <div id="vista" role="tabpanel">
+    <h3><span lang="pt">Resumo: o ciclo de cada etapa</span><span lang="en">Summary: the cycle of each step</span></h3>
+    <div class="rolar" style="margin-top:8px"><table id="resumo"></table></div>
+    <p class="total" id="total"></p>
+    <div class="navega">
+      <button type="button" id="primeiro" aria-label="Ciclo 0">⏮</button>
+      <button type="button" id="antes" aria-label="Ciclo anterior / previous cycle">◀</button>
+      <input type="range" id="ciclo" min="0" max="1" value="0" aria-label="Ciclo / cycle">
+      <button type="button" id="depois" aria-label="Próximo ciclo / next cycle">▶</button>
+      <button type="button" id="ultimo" aria-label="Último ciclo / last cycle">⏭</button>
+      <span class="relogio" id="relogio"></span>
+    </div>
+    <div class="grade-ciclo" id="tabelas"></div>
+    <p class="nota"><span lang="pt">As tabelas mostram o estado no FIM do ciclo. Em amarelo: o que mudou em relação ao ciclo anterior. Tempo = ciclos de execução que ainda faltam. O ciclo 0 é o modelo vazio, para resolver à mão.</span><span lang="en">The tables show the state at the END of the cycle. In yellow: what changed since the previous cycle. Time = execution cycles still left. Cycle 0 is the blank template, for working by hand.</span></p>
+  </div>
+</section>
+</main>
+
+<footer><div class="envolve">
+  <span lang="pt">Os mesmos resultados do programa <code>placar_tomasulo.py</code> do livro (conferidos em 304 programas, ciclo a ciclo). As planilhas .xlsx, com uma aba por ciclo, saem do <code>planilhas_placar_tomasulo.py</code>: veja o LEIA-ME da pasta do capítulo 12. Convenções: uma emissão por ciclo, em ordem; um evento num ciclo só é visto no seguinte, exceto a emissão do Tomasulo, que captura um valor que passa pelo CDB no mesmo ciclo; um único CDB, com prioridade à instrução mais antiga.</span>
+  <span lang="en">The same results as the book's <code>placar_tomasulo.py</code> program (checked on 304 programs, cycle by cycle). The .xlsx spreadsheets, one tab per cycle, come from <code>planilhas_placar_tomasulo.py</code>: see the README in the chapter 12 folder. Conventions: one issue per cycle, in order; an event in one cycle is seen only in the next, except Tomasulo's issue, which captures a value going through the CDB in the same cycle; a single CDB, with priority to the oldest instruction.</span>
+</div></footer>
+</div>
+
+<script src="placar_tomasulo.js"></script>
+<script>
+(function () {
+"use strict";
+const PT = window.PlacarTomasulo;
+const $ = (id) => document.getElementById(id);
+const OPS = Object.keys(PT.LAT);
+
+const EXEMPLOS = {
+  livro: "# O exemplo do capítulo 12\nfld    f6, 32(x2)\nfld    f2, 40(x3)\nfmul.d f0, f2, f4\nfsub.d f8, f6, f2\nfdiv.d f10, f0, f6\nfadd.d f6, f8, f2\n",
+  renomeia: "# WAR e WAW: o que a renomeação resolve\nfdiv.d f0, f2, f4\nfadd.d f6, f0, f8\nfmul.d f8, f10, f12\nfld    f6, 0(x1)\n",
+  longo: "# y = a·x + y para dois elementos (f0 = a), mais uma divisão\nfld    f2, 0(x1)\nfld    f4, 0(x2)\nfmul.d f6, f0, f2\nfadd.d f8, f6, f4\nfld    f12, 8(x1)\nfld    f14, 8(x2)\nfmul.d f16, f0, f12\nfadd.d f18, f16, f14\nfdiv.d f20, f18, f8\nfsub.d f30, f20, f2\n",
+};
+const REGS = ["f0", "f2", "f4", "f6", "f8", "f10", "f12", "...", "f30"];
+
+// ---------------------------------------------------------------- idioma
+let L = "pt";
+const T = {
+  pt: { sim: "Sim", nao: "Não", instrucao: "Instrução", oper: "Oper", imm: "imm/rs1", rs: "rs1/rs2",
+        emissao: "Emissão", leitura: "Leitura dos operandos", exec: "Execução completa", escreve: "Escreve resultado",
+        inicio: "Início da execução", efetiva: "Efetivação (ROB)",
+        unidade: "Unidade", estacao: "Estação", tempo: "Tempo", ocupada: "Ocupada", ocupado: "Ocupado", nome: "Nome", endereco: "Endereço",
+        sitInstr: "Situação das instruções", sitUf: "Situação das unidades funcionais",
+        sitRegsP: "Situação dos registradores (unidade que vai escrever)", buffers: "Buffers de load",
+        estacoes: "Estações de reserva (RS)", sitRegsT: "Estado dos registradores (Qi: estação que vai produzir o valor)",
+        ciclo: "Ciclo", de: "de", modelo: "(modelo vazio)",
+        status: (n, p, w, c) => `Simulado: ${n} ${n === 1 ? "instrução" : "instruções"}; placar ${p} ciclos; Tomasulo ${w} ciclos (${c} com o ROB).`,
+        totalP: (n) => `O programa termina no ciclo ${n}.`,
+        totalT: (w, c) => `O último resultado é escrito no ciclo ${w}; com o ROB, a última instrução é efetivada no ciclo ${c}. As tabelas ciclo a ciclo são as do Tomasulo sem ROB, como no livro.` },
+  en: { sim: "Yes", nao: "No", instrucao: "Instruction", oper: "Op", imm: "imm/rs1", rs: "rs1/rs2",
+        emissao: "Issue", leitura: "Read operands", exec: "Execution complete", escreve: "Write result",
+        inicio: "Execution start", efetiva: "Commit (ROB)",
+        unidade: "Unit", estacao: "Station", tempo: "Time", ocupada: "Busy", ocupado: "Busy", nome: "Name", endereco: "Address",
+        sitInstr: "Instruction status", sitUf: "Functional unit status",
+        sitRegsP: "Register result status (unit that will write)", buffers: "Load buffers",
+        estacoes: "Reservation stations (RS)", sitRegsT: "Register status (Qi: station that will produce the value)",
+        ciclo: "Cycle", de: "of", modelo: "(blank template)",
+        status: (n, p, w, c) => `Simulated: ${n} ${n === 1 ? "instruction" : "instructions"}; scoreboard ${p} cycles; Tomasulo ${w} cycles (${c} with the ROB).`,
+        totalP: (n) => `The program ends in cycle ${n}.`,
+        totalT: (w, c) => `The last result is written in cycle ${w}; with the ROB, the last instruction commits in cycle ${c}. The cycle-by-cycle tables are Tomasulo without a ROB, as in the book.` },
+};
+const t = (k) => T[L][k];
+
+// the simulator's messages are in Portuguese; their English versions
+const MSG_EN = [
+  [/^linha (\d+): instrução desconhecida '(.*)'; use (.*)$/, "line $1: unknown instruction '$2'; use $3"],
+  [/^linha (\d+): fld precisa de 2 operandos: fld fN, desl\(xM\)$/, "line $1: fld needs 2 operands: fld fN, offset(xM)"],
+  [/^linha (\d+): '(.*)' não é um registrador f0\.\.f31$/, "line $1: '$2' is not a register f0..f31"],
+  [/^linha (\d+): '(.*)' não é um endereço desl\(xM\), por exemplo 32\(x2\)$/, "line $1: '$2' is not an address offset(xM), for example 32(x2)"],
+  [/^linha (\d+): (\S+) precisa de 3 registradores \(rd, rs1, rs2\)$/, "line $1: $2 needs 3 registers (rd, rs1, rs2)"],
+  [/^o programa não tem nenhuma instrução$/, "the program has no instruction"],
+  [/^a latência de (\S+) deve ser um inteiro de 1 a 200$/, "the latency of $1 must be an integer from 1 to 200"],
+  [/^instrução desconhecida '(.*)'; use (.*)$/, "unknown instruction '$1'; use $2"],
+  [/^o programa não terminou em (\d+) ciclos$/, "the program did not end within $1 cycles"],
+];
+function mensagem(m) {
+  if (L === "pt") return m;
+  for (const [re, en] of MSG_EN) if (re.test(m)) return m.replace(re, en);
+  return m;
+}
+
+// ---------------------------------------------------------------- estado
+let sim = null;            // { placar, tom, lat, regs, aba, ciclo }
+let ultimoErro = null;
+
+function guarda(k, v) { try { localStorage.setItem("placar-tomasulo-" + k, v); } catch (e) { /* sem armazenamento */ } }
+function le(k) { try { return localStorage.getItem("placar-tomasulo-" + k); } catch (e) { return null; } }
+
+function montaLatencias() {
+  $("lats").innerHTML = OPS.map((op) =>
+    `<label>${op}<input type="number" id="lat-${op}" min="1" max="200" step="1" value="${PT.LAT[op]}"></label>`).join("");
+}
+function latencias() {
+  return PT.leLatencias(OPS.map((op) => `${op}=${$("lat-" + op).value.trim()}`).join(","));
+}
+
+// the confirmation line under the button; it flashes on every run
+function mostraStatus(pisca) {
+  const st = $("status");
+  if (!sim || ultimoErro) { st.hidden = true; return; }
+  st.textContent = t("status")(sim.placar.ins.length, sim.placar.total, Math.max(...sim.tom.W), sim.tom.total);
+  st.hidden = false;
+  if (pisca) { st.classList.remove("pisca"); void st.offsetWidth; st.classList.add("pisca"); }
+}
+
+function simular() {
+  $("erro").hidden = true;
+  ultimoErro = null;
+  let prog, lat;
+  try {
+    prog = PT.lePrograma($("programa").value);
+    lat = latencias();
+  } catch (e) {
+    if (!(e instanceof PT.ErroPrograma)) throw e;
+    ultimoErro = e.message.replace(/^--lat: /, "");
+    mostraErro();
+    mostraStatus(false);
+    marcaLinha(e.message);
+    return;
+  }
+  guarda("programa", $("programa").value);
+  try {
+    const placar = PT.placar(prog, lat);
+    const tom = PT.tomasulo(prog, lat, 1, true);
+    const usados = new Set();
+    for (const j of placar.ins) { usados.add(j.d); j.s.forEach((s) => usados.add(s)); }
+    const regs = [...usados].every((r) => REGS.includes(r)) ? REGS
+      : [...usados].sort((a, b) => +a.slice(1) - +b.slice(1));
+    const aba = sim ? sim.aba : "placar";
+    sim = { placar, tom, lat, regs, aba, ciclo: 0 };
+  } catch (e) {
+    if (!(e instanceof PT.ErroPrograma)) throw e;
+    ultimoErro = e.message;
+    mostraErro();
+    mostraStatus(false);
+    return;
+  }
+  $("resultado").hidden = false;
+  mostraAba(sim.aba);
+  mostraStatus(true);
+}
+function mostraErro() {
+  if (!ultimoErro) return;
+  $("erro").textContent = (L === "pt" ? "Erro: " : "Error: ") + mensagem(ultimoErro);
+  $("erro").hidden = false;
+}
+// selects the line of the error in the program
+function marcaLinha(msg) {
+  const m = /^linha (\d+):/.exec(msg);
+  if (!m) return;
+  const ta = $("programa"), linhas = ta.value.split("\n"), n = +m[1];
+  let ini = 0;
+  for (let k = 0; k < n - 1 && k < linhas.length; k++) ini += linhas[k].length + 1;
+  ta.focus();
+  ta.setSelectionRange(ini, ini + (linhas[n - 1] || "").length);
+}
+
+// ---------------------------------------------------------------- tabelas
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const vis = (x, c) => (x !== null && x <= c ? x : "");      // um ciclo só aparece depois de acontecer
+
+function mostraAba(aba) {
+  sim.aba = aba;
+  $("aba-placar").setAttribute("aria-selected", String(aba === "placar"));
+  $("aba-tom").setAttribute("aria-selected", String(aba === "tom"));
+  const r = aba === "placar" ? sim.placar : sim.tom;
+  const fim = Math.max(...r.W);
+  $("ciclo").max = String(fim);
+  sim.ciclo = Math.min(sim.ciclo, fim);
+  resumo();
+  ciclo(sim.ciclo);
+}
+
+function resumo() {
+  const ehP = sim.aba === "placar", r = ehP ? sim.placar : sim.tom;
+  const cab = ehP
+    ? ["#", t("instrucao"), t("unidade"), t("emissao"), t("leitura"), t("exec"), t("escreve")]
+    : ["#", t("instrucao"), t("estacao"), t("emissao"), t("inicio"), t("exec"), t("escreve"), t("efetiva")];
+  let h = "<thead><tr>" + cab.map((x) => `<th>${esc(x)}</th>`).join("") + "</tr></thead><tbody>";
+  r.ins.forEach((j, k) => {
+    const cols = ehP ? [r.uf[k], r.I[k], r.R[k], r.X[k], r.W[k]] : [r.rs[k], r.I[k], r.S[k], r.X[k], r.W[k], r.C[k]];
+    h += `<tr><td>${k + 1}</td><td class="mono" style="text-align:left">${esc(j.txt)}</td>` +
+         cols.map((x, i) => `<td${i === 0 ? ' class="nome"' : ""}>${esc(x)}</td>`).join("") + "</tr>";
+  });
+  $("resumo").innerHTML = h + "</tbody>";
+  $("total").textContent = ehP ? t("totalP")(r.total) : t("totalT")(Math.max(...r.W), r.total);
+}
+
+// the tables of one cycle, as {key: value} for the yellow marks, and the HTML
+function tabelasPlacar(c) {
+  const r = sim.placar, v = {};
+  const e = c > 0 ? r.estados[c] : null;
+  let linhas, regs;
+  if (e) [linhas, regs] = PT.retratoPlacar(r, c, sim.lat);
+  else { linhas = PT.UF_PLACAR.map((u) => [u, "não", "", "", "", "", "", "", "", "", ""]); regs = {}; }
+  const sn = (x) => (x === "sim" ? t("sim") : x === "não" ? t("nao") : x);
+  const cel = (k, x, cls = "") => { v[k] = x; return { k, x, cls }; };
+  const instr = r.ins.map((j, k) => {
+    const ops = j.op === "fld" ? [j.d, j.end[0] + "+", j.end[1]] : [j.d, j.s[0], j.s[1]];
+    return [k + 1, { x: j.op, cls: "mono" }, ...ops.map((o) => ({ x: o, cls: "mono" })),
+            ...["I", "R", "X", "W"].map((q) => cel(`i${k}${q}`, e ? vis(e[q][k], c) : ""))];
+  });
+  const ufs = linhas.map(([u, b, op, fi, fj, fk, qj, qk, rj, rk, tempo]) =>
+    [cel(`u${u}t`, tempo), { x: u, cls: "nome" }, cel(`u${u}b`, sn(b)), cel(`u${u}o`, op, "mono"),
+     cel(`u${u}fi`, fi, "mono"), cel(`u${u}fj`, fj, "mono"), cel(`u${u}fk`, fk, "mono"),
+     cel(`u${u}qj`, qj), cel(`u${u}qk`, qk), cel(`u${u}rj`, sn(rj)), cel(`u${u}rk`, sn(rk))]);
+  const regLinha = sim.regs.map((g) => cel(`r${g}`, g === "..." ? "" : regs[g] || ""));
+  return { v, html:
+    tabela(t("sitInstr"), [t("instrucao"), t("oper"), "rd", t("imm"), t("rs"), t("emissao"), t("leitura"), t("exec"), t("escreve")], instr) +
+    tabela(t("sitUf"), [t("tempo"), t("unidade"), t("ocupada"), "Op", "Fi", "Fj", "Fk", "Qj", "Qk", "Rj", "Rk"], ufs) +
+    tabela(t("sitRegsP"), sim.regs, [regLinha], true) };
+}
+
+function tabelasTom(c) {
+  const r = sim.tom, v = {};
+  const e = c > 0 ? r.estados[c] : null;
+  let linhas, regs;
+  if (e) [linhas, regs] = PT.retratoTomasulo(r, c, sim.lat);
+  else { linhas = PT.ESTACOES.map((n) => [n, "não", "", "", "", "", "", "", ""]); regs = {}; }
+  const sn = (x) => (x === "sim" ? t("sim") : t("nao"));
+  const cel = (k, x, cls = "") => { v[k] = x; return { k, x, cls }; };
+  const instr = r.ins.map((j, k) => {
+    const ops = j.op === "fld" ? [j.d, j.end[0] + "+", j.end[1]] : [j.d, j.s[0], j.s[1]];
+    return [k + 1, { x: j.op, cls: "mono" }, ...ops.map((o) => ({ x: o, cls: "mono" })),
+            ...["I", "X", "W"].map((q) => cel(`i${k}${q}`, e ? vis(e[q][k], c) : ""))];
+  });
+  const loads = linhas.slice(0, 3).map(([n, b, , , , , , end, tempo]) =>
+    [{ x: n, cls: "nome" }, cel(`b${n}b`, sn(b)), cel(`b${n}e`, end, "mono"), cel(`b${n}t`, tempo)]);
+  const ers = linhas.slice(3).map(([n, b, op, vj, vk, qj, qk, , tempo]) =>
+    [cel(`e${n}t`, tempo), { x: n, cls: "nome" }, cel(`e${n}b`, sn(b)), cel(`e${n}o`, op, "mono"),
+     cel(`e${n}vj`, vj, "mono"), cel(`e${n}vk`, vk, "mono"), cel(`e${n}qj`, qj), cel(`e${n}qk`, qk)]);
+  const regLinha = sim.regs.map((g) => cel(`r${g}`, g === "..." ? "" : regs[g] || ""));
+  return { v, html:
+    '<div class="lado"><div>' +
+    tabela(t("sitInstr"), [t("instrucao"), t("oper"), "rd", t("imm"), t("rs"), t("emissao"), t("exec"), t("escreve")], instr) +
+    "</div><div>" + tabela(t("buffers"), [t("nome"), t("ocupado"), t("endereco"), t("tempo")], loads) + "</div></div>" +
+    tabela(t("estacoes"), [t("tempo"), t("nome"), t("ocupada"), "Op", "Vj", "Vk", "Qj", "Qk"], ers) +
+    tabela(t("sitRegsT"), sim.regs, [regLinha], true) };
+}
+
+let antes = {};          // the values of the previous cycle, for the yellow marks
+function tabela(titulo, cab, linhas, regs = false) {
+  let h = `<div><h3>${esc(titulo)}</h3><div class="rolar" style="margin-top:6px"><table><thead><tr>` +
+          cab.map((x) => `<th${regs ? ' class="mono"' : ""}>${esc(x)}</th>`).join("") + "</tr></thead><tbody>";
+  for (const l of linhas) {
+    h += "<tr>" + l.map((x) => {
+      if (typeof x !== "object") return `<td>${esc(x)}</td>`;
+      const muda = x.k && sim.ciclo > 0 && antes[x.k] !== x.x;
+      const cls = [x.cls, muda ? "mudou" : ""].filter(Boolean).join(" ");
+      return `<td${cls ? ` class="${cls}"` : ""}>${esc(x.x)}</td>`;
+    }).join("") + "</tr>";
+  }
+  return h + "</tbody></table></div></div>";
+}
+
+function ciclo(c) {
+  const fim = +$("ciclo").max;
+  c = Math.max(0, Math.min(fim, c));
+  sim.ciclo = c;
+  const f = sim.aba === "placar" ? tabelasPlacar : tabelasTom;
+  sim.ciclo = 0; antes = c > 0 ? f(c - 1).v : {};     // the previous cycle's values, without marks
+  sim.ciclo = c;
+  $("tabelas").innerHTML = f(c).html;
+  $("ciclo").value = String(c);
+  $("relogio").textContent = `${t("ciclo")} ${c} ${t("de")} ${fim}` + (c === 0 ? " " + t("modelo") : "");
+  $("antes").disabled = $("primeiro").disabled = c === 0;
+  $("depois").disabled = $("ultimo").disabled = c === fim;
+}
+
+// ---------------------------------------------------------------- eventos
+function poeIdioma(l) {
+  L = l;
+  $("raiz").setAttribute("data-l", l);
+  document.documentElement.lang = l === "en" ? "en" : "pt-BR";
+  document.title = l === "en" ? "Scoreboard and Tomasulo" : "Placar e Tomasulo";
+  $("bt-pt").setAttribute("aria-pressed", String(l === "pt"));
+  $("bt-en").setAttribute("aria-pressed", String(l === "en"));
+  guarda("idioma", l);
+  if (sim) mostraAba(sim.aba);
+  mostraErro();
+  mostraStatus(false);
+}
+$("bt-pt").addEventListener("click", () => poeIdioma("pt"));
+$("bt-en").addEventListener("click", () => poeIdioma("en"));
+for (const k of Object.keys(EXEMPLOS))
+  $("ex-" + k).addEventListener("click", () => { $("programa").value = EXEMPLOS[k]; simular(); });
+$("lat-livro").addEventListener("click", () => { OPS.forEach((op) => { $("lat-" + op).value = PT.LAT[op]; }); simular(); });
+$("simular").addEventListener("click", simular);
+$("programa").addEventListener("keydown", (ev) => {
+  if (ev.key === "Enter" && (ev.ctrlKey || ev.metaKey)) { ev.preventDefault(); simular(); }
+});
+$("aba-placar").addEventListener("click", () => mostraAba("placar"));
+$("aba-tom").addEventListener("click", () => mostraAba("tom"));
+$("primeiro").addEventListener("click", () => ciclo(0));
+$("antes").addEventListener("click", () => ciclo(sim.ciclo - 1));
+$("depois").addEventListener("click", () => ciclo(sim.ciclo + 1));
+$("ultimo").addEventListener("click", () => ciclo(+$("ciclo").max));
+$("ciclo").addEventListener("input", (ev) => ciclo(+ev.target.value));
+document.addEventListener("keydown", (ev) => {
+  if (!sim || $("resultado").hidden) return;
+  const alvo = ev.target.tagName;
+  if (alvo === "TEXTAREA" || alvo === "INPUT") return;
+  if (ev.key === "ArrowLeft") { ciclo(sim.ciclo - 1); ev.preventDefault(); }
+  if (ev.key === "ArrowRight") { ciclo(sim.ciclo + 1); ev.preventDefault(); }
+});
+
+montaLatencias();
+$("programa").value = le("programa") || EXEMPLOS.livro;
+const idioma = new URLSearchParams(location.search).get("lang") || le("idioma");
+poeIdioma(idioma === "en" ? "en" : "pt");
+simular();
+})();
+</script>
+</body>
+</html>

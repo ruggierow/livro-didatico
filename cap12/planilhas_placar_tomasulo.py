@@ -10,16 +10,20 @@ Requisitos: Python 3, o arquivo placar_tomasulo.py NA MESMA PASTA deste, e o
 pacote openpyxl (instale uma vez com:  python3 -m pip install openpyxl).
 
 Uso (no Terminal, na pasta dos dois arquivos):
-  python3 planilhas_placar_tomasulo.py          grava as planilhas nesta pasta
+  python3 planilhas_placar_tomasulo.py          grava as planilhas do exemplo do
+                                                livro nesta pasta
   python3 planilhas_placar_tomasulo.py PASTA    grava as planilhas em PASTA
-Saída: Placar_CDC6600_exemplo.xlsx e Tomasulo_exemplo.xlsx. Para outro programa
-ou outras latências, edite EXEMPLO e LAT em placar_tomasulo.py e rode de novo.
+  python3 planilhas_placar_tomasulo.py meu_programa.txt [--lat fmul.d=6,...] [--saida PASTA]
+      gera as planilhas do SEU programa, escrito num arquivo de texto, uma
+      instrução por linha (veja LEIA-ME.md): Placar_<nome>.xlsx e Tomasulo_<nome>.xlsx
+Saída padrão: Placar_CDC6600_exemplo.xlsx e Tomasulo_exemplo.xlsx.
 """
 import sys
 from pathlib import Path
 try:
     from openpyxl import Workbook
     from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
+    from openpyxl.utils import get_column_letter
 except ImportError:
     sys.exit("Falta o pacote openpyxl. Instale uma vez com:\n"
              "    python3 -m pip install openpyxl\n"
@@ -39,8 +43,22 @@ FINA = Side(style="thin", color="999999")
 CAIXA = Border(left=FINA, right=FINA, top=FINA, bottom=FINA)
 CENTRO = Alignment(horizontal="center", vertical="center")
 REGS = ["f0", "f2", "f4", "f6", "f8", "f10", "f12", "...", "f30"]
-LAT_TXT = ("Latências de execução: fld 2 ciclos; fadd.d/fsub.d 2; fmul.d 10; "
-           "fdiv.d 40. A escrita do resultado ocupa mais 1 ciclo.")
+
+
+def regs_mostrados(ins):
+    """Os registradores da linha de estado: os do livro (f0..f12, ..., f30) quando
+    o programa só usa esses; senão, todos os que o programa usa, em ordem."""
+    usados = {r for j in ins for r in [j["d"]] + j["s"]}
+    if usados <= set(REGS):
+        return REGS
+    return sorted(usados, key=lambda r: int(r[1:]))
+
+
+def lat_txt(lat):
+    soma = (f"fadd.d/fsub.d {lat['fadd.d']}" if lat["fadd.d"] == lat["fsub.d"]
+            else f"fadd.d {lat['fadd.d']}; fsub.d {lat['fsub.d']}")
+    return (f"Latências de execução: fld {lat['fld']} ciclos; {soma}; fmul.d {lat['fmul.d']}; "
+            f"fdiv.d {lat['fdiv.d']}. A escrita do resultado ocupa mais 1 ciclo.")
 
 
 def operandos(j):
@@ -72,10 +90,13 @@ def larguras(ws, w):
 
 
 # ------------------------------------------------------------------ placar
-def aba_placar(wb, res, c, ant):
-    """Aba do ciclo c; ant = dicionário {célula: valor} da aba anterior."""
+def aba_placar(wb, res, c, ant, lat=p.LAT):
+    """Aba do ciclo c; ant = dicionário {célula: valor} da aba anterior.
+    Com mais de 6 instruções, as tabelas de baixo descem (d linhas)."""
     ws = wb.create_sheet(f"Ciclo {c}")
     vals = {}
+    d = max(0, len(res["ins"]) - 6)
+    regs_cols = regs_mostrados(res["ins"])
 
     def put(ref, valor, fonte=F_NORMAL, caixa=True):
         vals[ref] = valor
@@ -98,33 +119,33 @@ def aba_placar(wb, res, c, ant):
             escreve(ws, f"{col}{lin}", x, F_MONO)
         for col, chave in zip("FGHI", "IRXW"):
             put(f"{col}{lin}", v(e[chave][k], c) if e else None)
-    escreve(ws, "A10", "Situação das unidades funcionais:", F_NEGRITO, False, centro=False)
+    escreve(ws, f"A{10 + d}", "Situação das unidades funcionais:", F_NEGRITO, False, centro=False)
     for col, t in zip("BCDEFGHIJKL", ["Tempo", "Unidade", "Ocupada", "Op", "Fi", "Fj", "Fk",
                                        "Qj", "Qk", "Rj", "Rk"]):
-        escreve(ws, f"{col}11", t, F_NEGRITO, fundo=CAB)
+        escreve(ws, f"{col}{11 + d}", t, F_NEGRITO, fundo=CAB)
     if e:
-        linhas, regs = p.retrato_placar(res, c)
+        linhas, regs = p.retrato_placar(res, c, lat)
     else:
         linhas = [(u, "não", "", "", "", "", "", "", "", "", "") for u in p.UF_PLACAR]
         regs = {}
     for r, (u, b, op, fi, fj, fk, qj, qk, rj, rk, tempo) in enumerate(linhas):
-        lin = 12 + r
+        lin = 12 + d + r
         escreve(ws, f"C{lin}", u, F_NEGRITO)
         put(f"B{lin}", int(tempo) if tempo else None)
         for col, x in zip("DEFGHIJKL", ["Sim" if b == "sim" else "Não", op, fi, fj, fk, qj, qk,
                                          rj.capitalize() if rj else None,
                                          rk.capitalize() if rk else None]):
             put(f"{col}{lin}", x or None, F_MONO if col in "EFGH" else F_NORMAL)
-    escreve(ws, "A18", "Situação dos registradores (unidade que vai escrever):", F_NEGRITO,
+    escreve(ws, f"A{18 + d}", "Situação dos registradores (unidade que vai escrever):", F_NEGRITO,
             False, centro=False)
-    escreve(ws, "B19", "Relógio:", F_NEGRITO, fundo=CAB)
-    escreve(ws, "B20", c, F_TITULO)
-    for i, r in enumerate(REGS):
-        col = "DEFGHIJKL"[i]
-        escreve(ws, f"{col}19", r, F_MONO, fundo=CAB)
-        put(f"{col}20", regs.get(r) or None)
-    escreve(ws, "A22", LAT_TXT, F_NORMAL, False, centro=False)
-    escreve(ws, "A23", "Em amarelo: o que mudou em relação ao ciclo anterior. "
+    escreve(ws, f"B{19 + d}", "Relógio:", F_NEGRITO, fundo=CAB)
+    escreve(ws, f"B{20 + d}", c, F_TITULO)
+    for i, r in enumerate(regs_cols):
+        col = get_column_letter(4 + i)                   # D, E, F, ...
+        escreve(ws, f"{col}{19 + d}", r, F_MONO, fundo=CAB)
+        put(f"{col}{20 + d}", regs.get(r) or None)
+    escreve(ws, f"A{22 + d}", lat_txt(lat), F_NORMAL, False, centro=False)
+    escreve(ws, f"A{23 + d}", "Em amarelo: o que mudou em relação ao ciclo anterior. "
             "Tempo = ciclos de execução que ainda faltam.", F_NORMAL, False, centro=False)
     larguras(ws, dict(A=10, B=9, C=10, D=10, E=9, F=11, G=11, H=11, I=11, J=9, K=9, L=9))
     ws.row_dimensions[1].height = 28
@@ -132,9 +153,11 @@ def aba_placar(wb, res, c, ant):
 
 
 # ---------------------------------------------------------------- Tomasulo
-def aba_tomasulo(wb, res, c, ant):
+def aba_tomasulo(wb, res, c, ant, lat=p.LAT):
     ws = wb.create_sheet(f"Ciclo {c}")
     vals = {}
+    d = max(0, len(res["ins"]) - 6)
+    regs_cols = regs_mostrados(res["ins"])
 
     def put(ref, valor, fonte=F_NORMAL, caixa=True):
         vals[ref] = valor
@@ -151,7 +174,7 @@ def aba_tomasulo(wb, res, c, ant):
         escreve(ws, f"{col}2", t, F_NEGRITO, fundo=CAB)
     e = res["estados"].get(c)
     if e:
-        linhas, regs = p.retrato_tomasulo(res, c)
+        linhas, regs = p.retrato_tomasulo(res, c, lat)
     else:
         linhas = [(n, "não", "", "", "", "", "", "", "") for n in
                   ["Load1", "Load2", "Load3", "Add1", "Add2", "Add3", "Mult1", "Mult2"]]
@@ -171,29 +194,29 @@ def aba_tomasulo(wb, res, c, ant):
         put(f"K{lin}", "Sim" if b == "sim" else "Não")
         put(f"L{lin}", end or None, F_MONO)
         put(f"M{lin}", int(tempo) if tempo else None)
-    escreve(ws, "A10", "Estações de reserva (RS):", F_NEGRITO, False, centro=False)
+    escreve(ws, f"A{10 + d}", "Estações de reserva (RS):", F_NEGRITO, False, centro=False)
     for col, t in zip("CDEFGHIJ", ["Tempo", "Nome", "Ocupada", "Op", "Vj", "Vk", "Qj", "Qk"]):
-        escreve(ws, f"{col}11", t, F_NEGRITO, fundo=CAB)
+        escreve(ws, f"{col}{11 + d}", t, F_NEGRITO, fundo=CAB)
     for r, linha in enumerate(linhas[3:]):
         n, b, op, vj, vk, qj, qk, _end, tempo = linha
-        lin = 12 + r
+        lin = 12 + d + r
         escreve(ws, f"D{lin}", n, F_NEGRITO)
         put(f"C{lin}", int(tempo) if tempo else None)
         for col, x in zip("EFGHIJ", ["Sim" if b == "sim" else "Não", op, vj, vk, qj, qk]):
             put(f"{col}{lin}", x or None, F_MONO if col in "FGH" else F_NORMAL)
-    escreve(ws, "A18", "Estado dos registradores (Qi: estação que vai produzir o valor):",
+    escreve(ws, f"A{18 + d}", "Estado dos registradores (Qi: estação que vai produzir o valor):",
             F_NEGRITO, False, centro=False)
-    escreve(ws, "B19", "Relógio:", F_NEGRITO, fundo=CAB)
-    escreve(ws, "B20", c, F_TITULO)
-    escreve(ws, "E20", "Qi", F_NEGRITO)
-    for i, r in enumerate(REGS):
-        col = "FGHIJKLMN"[i]
-        escreve(ws, f"{col}19", r, F_MONO, fundo=CAB)
-        put(f"{col}20", regs.get(r) or None)
-    escreve(ws, "A22", LAT_TXT, F_NORMAL, False, centro=False)
-    escreve(ws, "A23", "Valores: R(fN) = lido do banco de registradores na emissão; "
+    escreve(ws, f"B{19 + d}", "Relógio:", F_NEGRITO, fundo=CAB)
+    escreve(ws, f"B{20 + d}", c, F_TITULO)
+    escreve(ws, f"E{20 + d}", "Qi", F_NEGRITO)
+    for i, r in enumerate(regs_cols):
+        col = get_column_letter(6 + i)                   # F, G, H, ...
+        escreve(ws, f"{col}{19 + d}", r, F_MONO, fundo=CAB)
+        put(f"{col}{20 + d}", regs.get(r) or None)
+    escreve(ws, f"A{22 + d}", lat_txt(lat), F_NORMAL, False, centro=False)
+    escreve(ws, f"A{23 + d}", "Valores: R(fN) = lido do banco de registradores na emissão; "
             "vK = resultado da instrução K, capturado no CDB.", F_NORMAL, False, centro=False)
-    escreve(ws, "A24", "Em amarelo: o que mudou em relação ao ciclo anterior. "
+    escreve(ws, f"A{24 + d}", "Em amarelo: o que mudou em relação ao ciclo anterior. "
             "Tempo = ciclos de execução que ainda faltam.", F_NORMAL, False, centro=False)
     larguras(ws, dict(A=10, B=9, C=8, D=10, E=9, F=11, G=11, H=11, I=9, J=9, K=9, L=10,
                       M=8, N=8))
@@ -203,15 +226,21 @@ def aba_tomasulo(wb, res, c, ant):
 
 SEPARA = PatternFill("solid", fgColor="EAF1F8")     # linha vazia entre blocos
 COMENT = Font(name="Courier New", size=10, color="2E7D32")
-LAT_TAB = [("fld", "load de ponto flutuante", 2), ("fadd.d", "soma", 2),
-           ("fsub.d", "subtração", 2), ("fmul.d", "multiplicação", 10),
-           ("fdiv.d", "divisão", 40)]
-COMENTARIOS = {"fld f6,32(x2)": "f6  = Mem[x2+32]", "fld f2,40(x3)": "f2  = Mem[x3+40]",
-               "fmul.d f0,f2,f4": "f0  = f2 × f4", "fsub.d f8,f6,f2": "f8  = f6 − f2",
-               "fdiv.d f10,f0,f6": "f10 = f0 / f6", "fadd.d f6,f8,f2": "f6  = f8 + f2"}
+NOMES_OP = [("fld", "load de ponto flutuante"), ("fadd.d", "soma"), ("fsub.d", "subtração"),
+            ("fmul.d", "multiplicação"), ("fdiv.d", "divisão")]
+SIMBOLO = {"fadd.d": "+", "fsub.d": "−", "fmul.d": "×", "fdiv.d": "/"}
 
 
-def leia_me(wb, titulo, blocos):
+def comentario(txt):
+    """'fmul.d f0,f2,f4' -> 'f0  = f2 × f4';  'fld f6,32(x2)' -> 'f6  = Mem[x2+32]'"""
+    j = p.decodifica(txt)
+    if j["op"] == "fld":
+        desl, base = j["end"]
+        return f"{j['d']:<3} = Mem[{base}{'' if desl.startswith('-') else '+'}{desl}]"
+    return f"{j['d']:<3} = {j['s'][0]} {SIMBOLO[j['op']]} {j['s'][1]}"
+
+
+def leia_me(wb, titulo, blocos, programa=p.EXEMPLO, lat=p.LAT):
     """blocos: lista de ('texto', [linhas]) | ('programa', None) | ('latencias', None).
     Entre dois blocos, uma linha vazia de cor suave."""
     ws = wb.active
@@ -238,12 +267,12 @@ def leia_me(wb, titulo, blocos):
             for col, t in zip("ABCD", ["Linha", "Instrução", "Operandos", "Comentário"]):
                 escreve(ws, f"{col}{lin}", t, F_NEGRITO, fundo=CAB)
             lin += 1
-            for k, txt in enumerate(p.EXEMPLO):
+            for k, txt in enumerate(programa):
                 op, ops = txt.split(None, 1)
                 escreve(ws, f"A{lin}", k + 1)
                 escreve(ws, f"B{lin}", op, F_MONO, centro=False)
                 escreve(ws, f"C{lin}", ops.replace(",", ", "), F_MONO, centro=False)
-                escreve(ws, f"D{lin}", "# " + COMENTARIOS.get(txt, ""), COMENT, centro=False)
+                escreve(ws, f"D{lin}", "# " + comentario(txt), COMENT, centro=False)
                 lin += 1
         elif tipo == "latencias":
             escreve(ws, f"A{lin}", "Latências de execução", F_NEGRITO, False, centro=False)
@@ -251,10 +280,10 @@ def leia_me(wb, titulo, blocos):
             for col, t in zip("BCD", ["Instrução", "Operação", "Ciclos de execução"]):
                 escreve(ws, f"{col}{lin}", t, F_NEGRITO, fundo=CAB)
             lin += 1
-            for op, nome, n in LAT_TAB:
+            for op, nome in NOMES_OP:
                 escreve(ws, f"B{lin}", op, F_MONO, centro=False)
                 escreve(ws, f"C{lin}", nome, centro=False)
-                escreve(ws, f"D{lin}", n)
+                escreve(ws, f"D{lin}", lat[op])
                 lin += 1
             escreve(ws, f"B{lin}", "A escrita do resultado ocupa mais 1 ciclo.", F_NORMAL,
                     False, centro=False)
@@ -262,7 +291,15 @@ def leia_me(wb, titulo, blocos):
         separador()
 
 
-def gera(saida: Path):
+def gera(saida: Path, programa=None, lat=p.LAT, nome=None):
+    """Sem programa: as planilhas do exemplo do livro.  Com programa (lista de
+    instruções) e nome: Placar_<nome>.xlsx e Tomasulo_<nome>.xlsx."""
+    livro = programa is None
+    if livro:
+        programa = p.EXEMPLO
+    de_quem = "do exemplo do capítulo 12" if livro else f"de {nome}"
+    arq_placar = "Placar_CDC6600_exemplo.xlsx" if livro else f"Placar_{nome}.xlsx"
+    arq_tom = "Tomasulo_exemplo.xlsx" if livro else f"Tomasulo_{nome}.xlsx"
     saida.mkdir(parents=True, exist_ok=True)
     uso = ("texto", [
         "Cada aba \"Ciclo N\" mostra o estado das tabelas no FIM do ciclo N.",
@@ -273,9 +310,9 @@ def gera(saida: Path):
         "Gerado por ferramentas/planilhas_placar_tomasulo.py a partir do simulador didático",
         "ferramentas/placar_tomasulo.py, com as convenções do capítulo 12 do livro."])
     # placar
-    s = p.placar(p.EXEMPLO)
+    s = p.placar(programa, lat)
     wb = Workbook()
-    leia_me(wb, "Placar do CDC 6600 — execução manual do exemplo do capítulo 12", [
+    leia_me(wb, f"Placar do CDC 6600 — execução manual {de_quem}", [
         ("programa", None), ("latencias", None),
         ("texto", ["Máquina: unidades Integer (loads), Mult1, Mult2, Add (soma e subtração) "
                    "e Divide."]),
@@ -286,15 +323,15 @@ def gera(saida: Path):
                    "Uma unidade liberada pela escrita no ciclo c recebe nova instrução no "
                    "ciclo c+1."]),
         ("texto", [f"Resultado: o programa termina no ciclo {s['total']}."]),
-        uso, origem])
+        uso, origem], programa, lat)
     ant = {}
     for c in range(0, s["total"] + 1):
-        ant = aba_placar(wb, s, c, ant)
-    wb.save(saida / "Placar_CDC6600_exemplo.xlsx")
+        ant = aba_placar(wb, s, c, ant, lat)
+    wb.save(saida / arq_placar)
     # Tomasulo
-    t = p.tomasulo(p.EXEMPLO)
+    t = p.tomasulo(programa, lat)
     wb = Workbook()
-    leia_me(wb, "Algoritmo de Tomasulo — execução manual do exemplo do capítulo 12", [
+    leia_me(wb, f"Algoritmo de Tomasulo — execução manual {de_quem}", [
         ("programa", None), ("latencias", None),
         ("texto", ["Máquina: buffers Load1-Load3; estações Add1-Add3 (soma e subtração) e",
                    "Mult1-Mult2 (multiplicação e divisão); um único CDB, com prioridade à",
@@ -303,16 +340,48 @@ def gera(saida: Path):
                    "A emissão captura um valor que passa pelo CDB no mesmo ciclo."]),
         ("texto", ["Valores nas estações: R(fN) = lido do banco de registradores na emissão;",
                    "vK = resultado da instrução K, capturado no CDB."]),
-        ("texto", [f"Resultado: o programa termina no ciclo {t['total']} (como nos slides "
-                   "das aulas)."]),
-        uso, origem])
+        ("texto", [f"Resultado: o programa termina no ciclo {t['total']}"
+                   + (" (como nos slides das aulas)." if livro else ".")]),
+        uso, origem], programa, lat)
     ant = {}
     for c in range(0, t["total"] + 1):
-        ant = aba_tomasulo(wb, t, c, ant)
-    wb.save(saida / "Tomasulo_exemplo.xlsx")
-    for nome in ("Placar_CDC6600_exemplo.xlsx", "Tomasulo_exemplo.xlsx"):
-        print("gravado:", (saida / nome).resolve())
+        ant = aba_tomasulo(wb, t, c, ant, lat)
+    wb.save(saida / arq_tom)
+    for arq in (arq_placar, arq_tom):
+        print("gravado:", (saida / arq).resolve())
+
+
+def principal(argv):
+    """[programa.txt | PASTA] [--lat op=n,...] [--saida PASTA]"""
+    resto, saida, k = [], None, 0
+    while k < len(argv):
+        if argv[k] == "--saida" and k + 1 < len(argv):
+            saida = Path(argv[k + 1]); k += 2; continue
+        if argv[k].startswith("--saida="):
+            saida = Path(argv[k][8:]); k += 1; continue
+        resto.append(argv[k]); k += 1
+    # uso antigo: um só argumento que não é um arquivo de programa = a pasta de saída
+    if (len(resto) == 1 and not resto[0].startswith("-") and not resto[0].endswith(".txt")
+            and not Path(resto[0]).is_file()):
+        gera(saida or Path(resto[0]))
+        return
+    arq, lat = p.argumentos(resto)
+    if arq is None:                     # o exemplo do livro (com outras latências, se dadas)
+        if lat == p.LAT:
+            gera(saida or Path("."))
+        else:
+            gera(saida or Path("."), p.EXEMPLO, lat, "exemplo_livro")
+        return
+    try:
+        texto = open(arq, encoding="utf-8").read()
+    except OSError as e:
+        raise p.ErroPrograma(f"não consegui ler '{arq}': {e.strerror}")
+    nome = Path(arq).stem
+    gera(saida or Path("."), p.le_programa(texto), lat, nome)
 
 
 if __name__ == "__main__":
-    gera(Path(sys.argv[1]) if len(sys.argv) > 1 else Path("."))
+    try:
+        principal(sys.argv[1:])
+    except p.ErroPrograma as e:
+        sys.exit(f"erro: {e}")

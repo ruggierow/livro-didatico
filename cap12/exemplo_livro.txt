@@ -1,0 +1,8 @@
+# O exemplo do capítulo 12 (o mesmo das planilhas do livro).
+# Uma instrução por linha; comentários começam com #.
+fld    f6, 32(x2)      # f6  = Mem[x2+32]
+fld    f2, 40(x3)      # f2  = Mem[x3+40]
+fmul.d f0, f2, f4      # f0  = f2 × f4
+fsub.d f8, f6, f2      # f8  = f6 − f2
+fdiv.d f10, f0, f6     # f10 = f0 / f6
+fadd.d f6, f8, f2      # f6  = f8 + f2

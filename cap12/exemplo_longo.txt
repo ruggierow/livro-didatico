@@ -1,0 +1,12 @@
+# y = a·x + y para dois elementos (DAXPY desenrolado), mais uma divisão.
+# f0 = a; x1 aponta para x[], x2 para y[]. 10 instruções, registradores até f30.
+fld    f2, 0(x1)       # x[0]
+fld    f4, 0(x2)       # y[0]
+fmul.d f6, f0, f2      # a·x[0]
+fadd.d f8, f6, f4      # a·x[0] + y[0]
+fld    f12, 8(x1)      # x[1]
+fld    f14, 8(x2)      # y[1]
+fmul.d f16, f0, f12    # a·x[1]
+fadd.d f18, f16, f14   # a·x[1] + y[1]
+fdiv.d f20, f18, f8    # razão entre os dois resultados
+fsub.d f30, f20, f2

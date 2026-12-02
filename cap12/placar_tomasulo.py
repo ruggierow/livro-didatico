@@ -27,13 +27,94 @@ produzidas a partir dele por outro programa, planilhas_placar_tomasulo.py.
 Uso (no Terminal, na pasta onde está este arquivo):
   python3 placar_tomasulo.py     imprime os ciclos de cada instrução nos dois
                                  exemplos do livro, no placar e no Tomasulo
+  python3 placar_tomasulo.py meu_programa.txt
+                                 o mesmo para o SEU programa, escrito num arquivo
+                                 de texto, uma instrução por linha (veja LEIA-ME.md)
+  python3 placar_tomasulo.py meu_programa.txt --lat fmul.d=6,fdiv.d=20
+                                 muda as latências citadas (as outras ficam com
+                                 os valores do livro)
+Instruções aceitas: fld, fadd.d, fsub.d, fmul.d, fdiv.d (registradores f0..f31;
+a base do fld é x0..x31). Comentários começam com #.
 Colunas: I = emissão; R = leitura dos operandos (placar); X = execução;
          W = escrita do resultado; C = efetivação (Tomasulo com ROB).
-Para mudar o programa ou as latências, edite EXEMPLO, RENOMEIA e LAT abaixo.
 """
 import re
+import sys
 
 LAT = {"fld": 2, "fadd.d": 2, "fsub.d": 2, "fmul.d": 10, "fdiv.d": 40}
+
+
+# ------------------------------------------------- leitura do programa do usuário
+class ErroPrograma(Exception):
+    """Erro no programa ou nas opções, com uma mensagem para o usuário."""
+
+
+_FREG = re.compile(r"f([0-9]|[12][0-9]|3[01])$")
+_XREG = re.compile(r"x([0-9]|[12][0-9]|3[01])$")
+_MEM = re.compile(r"(-?\d+)\((\w+)\)$")
+
+
+def le_programa(texto):
+    """Texto com uma instrução por linha (comentários com #) -> lista de instruções
+    no formato do livro ("fmul.d f0,f2,f4", "fld f6,32(x2)").  Um erro levanta
+    ErroPrograma com o número da linha."""
+    prog = []
+    for n, linha in enumerate(texto.splitlines(), 1):
+        linha = linha.split("#", 1)[0].strip()
+        if not linha:
+            continue
+        partes = linha.split(None, 1)
+        op = partes[0].lower()
+        if op not in LAT:
+            raise ErroPrograma(f"linha {n}: instrução desconhecida '{partes[0]}'; "
+                               f"use {', '.join(LAT)}")
+        args = [a.strip() for a in partes[1].split(",")] if len(partes) > 1 else []
+        if op == "fld":
+            if len(args) != 2:
+                raise ErroPrograma(f"linha {n}: fld precisa de 2 operandos: fld fN, desl(xM)")
+            m = _MEM.match(args[1].replace(" ", ""))
+            if not _FREG.match(args[0]):
+                raise ErroPrograma(f"linha {n}: '{args[0]}' não é um registrador f0..f31")
+            if not m or not _XREG.match(m.group(2)):
+                raise ErroPrograma(f"linha {n}: '{args[1]}' não é um endereço desl(xM), "
+                                   f"por exemplo 32(x2)")
+            prog.append(f"fld {args[0]},{m.group(1)}({m.group(2)})")
+        else:
+            if len(args) != 3:
+                raise ErroPrograma(f"linha {n}: {op} precisa de 3 registradores (rd, rs1, rs2)")
+            for a in args:
+                if not _FREG.match(a):
+                    raise ErroPrograma(f"linha {n}: '{a}' não é um registrador f0..f31")
+            prog.append(f"{op} {','.join(args)}")
+    if not prog:
+        raise ErroPrograma("o programa não tem nenhuma instrução")
+    return prog
+
+
+def le_latencias(opcao):
+    """'fmul.d=6,fdiv.d=20' -> cópia de LAT com essas latências trocadas."""
+    lat = dict(LAT)
+    for item in opcao.split(","):
+        if not item.strip():
+            continue
+        op, _, num = item.partition("=")
+        op = op.strip().lower()
+        if op not in LAT:
+            raise ErroPrograma(f"--lat: instrução desconhecida '{op}'; use {', '.join(LAT)}")
+        if not num.strip().isdigit() or not 1 <= int(num) <= 200:
+            raise ErroPrograma(f"--lat: a latência de {op} deve ser um inteiro de 1 a 200")
+        lat[op] = int(num)
+    return lat
+
+
+def limite_ciclos(ins, lat):
+    """Ciclos de sobra para qualquer programa terminar (o pior caso é serial)."""
+    return max(2000, sum(lat[j["op"]] + 4 for j in ins) + 50)
+
+
+def confere_fim(W, lim):
+    if any(w is None for w in W):
+        raise ErroPrograma(f"o programa não terminou em {lim} ciclos")
 
 
 def decodifica(txt):
@@ -63,7 +144,8 @@ def placar(programa, lat=LAT, ate=None):
     prod = [dict() for _ in range(n)]      # fonte -> índice do produtor (na emissão)
     prox, c = 0, 0
     estados = {}
-    while (any(w is None for w in W)) and c < 2000:
+    lim = limite_ciclos(ins, lat)
+    while (any(w is None for w in W)) and c < lim:
         c += 1
         # o que cada estágio vê: eventos de ciclos < c
         def ocupada(u):
@@ -106,6 +188,7 @@ def placar(programa, lat=LAT, ate=None):
                     prod[prox][s] = p[-1] if p else None
                 prox += 1
         estados[c] = dict(I=I[:], R=R[:], X=X[:], W=W[:])
+    confere_fim(W, lim)
     return dict(ins=ins, I=I, R=R, X=X, W=W, uf=uf_de, prod=prod, estados=estados,
                 total=max(W))
 
@@ -164,7 +247,8 @@ def tomasulo(programa, lat=LAT, n_cdb=1, rob=False, estacoes=None):
     fonte = [dict() for _ in range(n)]   # reg -> ('V', None) ou ('Q', produtor)
     prox, c = 0, 0
     estados = {}
-    while any(w is None for w in W) and c < 2000:
+    lim = limite_ciclos(ins, lat)
+    while any(w is None for w in W) and c < lim:
         c += 1
         # escrita (CDB): quem terminou antes de c, mais antigos primeiro
         prontos = [i for i in range(n) if W[i] is None and X[i] is not None and X[i] < c]
@@ -194,6 +278,7 @@ def tomasulo(programa, lat=LAT, n_cdb=1, rob=False, estacoes=None):
                         fonte[prox][s] = ("V", p[-1] if p else None)
                 prox += 1
         estados[c] = dict(I=I[:], S=S[:], X=X[:], W=W[:])
+    confere_fim(W, lim)
     C = None
     if rob:
         C, ult = [None] * n, 0
@@ -264,12 +349,48 @@ def tabela(res, alg):
     print("  total:", res["total"])
 
 
-if __name__ == "__main__":
-    for nome, prog in [("EXEMPLO", EXEMPLO), ("RENOMEIA", RENOMEIA)]:
+def argumentos(argv):
+    """[programa.txt] [--lat op=n,...] -> (nome do arquivo ou None, latências)."""
+    arq, lat, k = None, dict(LAT), 0
+    while k < len(argv):
+        a = argv[k]
+        if a == "--lat" and k + 1 < len(argv):
+            lat = le_latencias(argv[k + 1]); k += 2; continue
+        if a.startswith("--lat="):
+            lat = le_latencias(a[6:]); k += 1; continue
+        if a.startswith("-"):
+            raise ErroPrograma(f"opção desconhecida '{a}'")
+        if arq is not None:
+            raise ErroPrograma("dê um só arquivo de programa")
+        arq = a; k += 1
+    return arq, lat
+
+
+def principal(argv):
+    arq, lat = argumentos(argv)
+    if arq is None:
+        programas = [("EXEMPLO", EXEMPLO), ("RENOMEIA", RENOMEIA)]
+    else:
+        try:
+            texto = open(arq, encoding="utf-8").read()
+        except OSError as e:
+            raise ErroPrograma(f"não consegui ler '{arq}': {e.strerror}")
+        nome = arq.rsplit("/", 1)[-1].rsplit(".", 1)[0]
+        programas = [(nome, le_programa(texto))]
+    if lat != LAT:
+        print("latências:", ", ".join(f"{op} {n}" for op, n in lat.items()))
+    for nome, prog in programas:
         print("=====", nome, "placar")
-        tabela(placar(prog), "placar")
+        tabela(placar(prog, lat), "placar")
         print("=====", nome, "Tomasulo (+ROB)")
-        tabela(tomasulo(prog, rob=True), "tom")
+        tabela(tomasulo(prog, lat, rob=True), "tom")
     print()
     print("(Saída só no terminal: este programa não gera planilha. As planilhas do site,")
     print(" uma aba por ciclo, foram geradas a partir dele por planilhas_placar_tomasulo.py.)")
+
+
+if __name__ == "__main__":
+    try:
+        principal(sys.argv[1:])
+    except ErroPrograma as e:
+        sys.exit(f"erro: {e}")
