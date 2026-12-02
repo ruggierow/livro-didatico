@@ -159,7 +159,7 @@ const $ = (id) => document.getElementById(id);
 const OPS = Object.keys(PT.LAT);
 
 const EXEMPLOS = {
-  livro: "# O exemplo do capítulo 12\nfld    f6, 32(x2)\nfld    f2, 40(x3)\nfmul.d f0, f2, f4\nfsub.d f8, f6, f2\nfdiv.d f10, f0, f6\nfadd.d f6, f8, f2\n",
+  livro: "# O exemplo do livro\nfld    f2, 0(x1)\nfld    f4, 8(x1)\nfadd.d f6, f2, f4\nfmul.d f8, f6, f2\nfdiv.d f10, f8, f4\nfsub.d f4, f2, f12\n",
   renomeia: "# WAR e WAW: o que a renomeação resolve\nfdiv.d f0, f2, f4\nfadd.d f6, f0, f8\nfmul.d f8, f10, f12\nfld    f6, 0(x1)\n",
   longo: "# y = a·x + y para dois elementos (f0 = a), mais uma divisão\nfld    f2, 0(x1)\nfld    f4, 0(x2)\nfmul.d f6, f0, f2\nfadd.d f8, f6, f4\nfld    f12, 8(x1)\nfld    f14, 8(x2)\nfmul.d f16, f0, f12\nfadd.d f18, f16, f14\nfdiv.d f20, f18, f8\nfsub.d f30, f20, f2\n",
 };

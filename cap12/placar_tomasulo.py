@@ -5,10 +5,10 @@ usado para gerar, com uma convenção única, as tabelas ciclo a ciclo do cap. 1
 
 Convenções (as do livro; seguem as de Hennessy e Patterson):
   * Uma instrução é emitida por ciclo, em ordem.
-  * Latências de execução (ciclos): fld 2, fadd.d/fsub.d 2, fmul.d 10, fdiv.d 40.
+  * Latências de execução (ciclos): fld 3, fadd.d/fsub.d 3, fmul.d 6, fdiv.d 20.
   * Um evento num ciclo c só é visto por outro estágio a partir do ciclo c+1,
     com UMA exceção no Tomasulo: a emissão captura um valor que passa pelo CDB no
-    mesmo ciclo (como nos slides do autor, ciclo 4).
+    mesmo ciclo (como nos slides do autor).
   * Uma unidade (placar) ou estação (Tomasulo) liberada pela escrita no ciclo c
     recebe nova instrução no ciclo c+1.
   * Placar: unidades Integer (loads), Mult1, Mult2, Add, Divide; emissão para em
@@ -41,7 +41,7 @@ Colunas: I = emissão; R = leitura dos operandos (placar); X = execução;
 import re
 import sys
 
-LAT = {"fld": 2, "fadd.d": 2, "fsub.d": 2, "fmul.d": 10, "fdiv.d": 40}
+LAT = {"fld": 3, "fadd.d": 3, "fsub.d": 3, "fmul.d": 6, "fdiv.d": 20}
 
 
 # ------------------------------------------------- leitura do programa do usuário
@@ -331,8 +331,8 @@ def retrato_tomasulo(res, c, lat=LAT):
     return linhas, regs
 
 
-EXEMPLO = ["fld f6,32(x2)", "fld f2,40(x3)", "fmul.d f0,f2,f4",
-           "fsub.d f8,f6,f2", "fdiv.d f10,f0,f6", "fadd.d f6,f8,f2"]
+EXEMPLO = ["fld f2,0(x1)", "fld f4,8(x1)", "fadd.d f6,f2,f4",
+           "fmul.d f8,f6,f2", "fdiv.d f10,f8,f4", "fsub.d f4,f2,f12"]
 RENOMEIA = ["fdiv.d f0,f2,f4", "fadd.d f6,f0,f8", "fmul.d f8,f10,f12",
             "fld f6,0(x1)"]
 

@@ -13,7 +13,7 @@
 (function (raiz) {
 "use strict";
 
-const LAT = { "fld": 2, "fadd.d": 2, "fsub.d": 2, "fmul.d": 10, "fdiv.d": 40 };
+const LAT = { "fld": 3, "fadd.d": 3, "fsub.d": 3, "fmul.d": 6, "fdiv.d": 20 };
 const OPS = Object.keys(LAT);
 
 class ErroPrograma extends Error {}
@@ -315,8 +315,8 @@ function retratoTomasulo(res, c, lat = LAT) {
     return [linhas, regs];
 }
 
-const EXEMPLO = ["fld f6,32(x2)", "fld f2,40(x3)", "fmul.d f0,f2,f4",
-                 "fsub.d f8,f6,f2", "fdiv.d f10,f0,f6", "fadd.d f6,f8,f2"];
+const EXEMPLO = ["fld f2,0(x1)", "fld f4,8(x1)", "fadd.d f6,f2,f4",
+                 "fmul.d f8,f6,f2", "fdiv.d f10,f8,f4", "fsub.d f4,f2,f12"];
 const RENOMEIA = ["fdiv.d f0,f2,f4", "fadd.d f6,f0,f8", "fmul.d f8,f10,f12", "fld f6,0(x1)"];
 
 const api = { LAT, ErroPrograma, lePrograma, leLatencias, decodifica, placar, retratoPlacar,

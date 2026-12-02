@@ -58,7 +58,7 @@ Opções, nos dois programas:
 
 | Opção | Efeito |
 |---|---|
-| `--lat fmul.d=6,fdiv.d=20` | muda as latências citadas; as outras ficam com as do livro (fld 2, fadd.d 2, fsub.d 2, fmul.d 10, fdiv.d 40) |
+| `--lat fmul.d=6,fdiv.d=20` | muda as latências citadas; as outras ficam com as do livro (fld 3, fadd.d 3, fsub.d 3, fmul.d 6, fdiv.d 20) |
 | `--saida PASTA` | (só nas planilhas) grava as planilhas em PASTA |
 
 Erros no programa aparecem com o número da linha, por exemplo:
@@ -81,7 +81,7 @@ São as convenções do capítulo 12, iguais nos exemplos do livro e no seu prog
 
 Nas planilhas, a aba "Ciclo 0" é o modelo vazio para resolver à mão. A
 planilha do Tomasulo não tem ROB, como no livro. Por isso ela termina antes
-do total que o Terminal mostra com ROB: no exemplo do livro, 57 contra 59.
+do total que o Terminal mostra com ROB: no exemplo do livro, 38 contra 40.
 
 ## 5. No navegador, sem instalar nada
 
@@ -152,7 +152,7 @@ Options, in both programs:
 
 | Option | Effect |
 |---|---|
-| `--lat fmul.d=6,fdiv.d=20` | changes the latencies given; the others keep the book's values (fld 2, fadd.d 2, fsub.d 2, fmul.d 10, fdiv.d 40) |
+| `--lat fmul.d=6,fdiv.d=20` | changes the latencies given; the others keep the book's values (fld 3, fadd.d 3, fsub.d 3, fmul.d 6, fdiv.d 20) |
 | `--saida FOLDER` | (spreadsheets only) writes the spreadsheets into FOLDER |
 
 Errors in the program show the line number, for example:
@@ -177,7 +177,7 @@ for your program:
 
 In the spreadsheets, the "Ciclo 0" tab is the blank template for working by
 hand. The Tomasulo spreadsheet has no ROB, as in the book. That is why it ends
-before the total the Terminal shows with a ROB: 57 against 59 in the book's
+before the total the Terminal shows with a ROB: 38 against 40 in the book's
 example.
 
 ## 5. In the browser, with nothing to install

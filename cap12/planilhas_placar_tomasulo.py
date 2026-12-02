@@ -341,7 +341,7 @@ def gera(saida: Path, programa=None, lat=p.LAT, nome=None):
         ("texto", ["Valores nas estações: R(fN) = lido do banco de registradores na emissão;",
                    "vK = resultado da instrução K, capturado no CDB."]),
         ("texto", [f"Resultado: o programa termina no ciclo {t['total']}"
-                   + (" (como nos slides das aulas)." if livro else ".")]),
+                   + (" (como no livro)." if livro else ".")]),
         uso, origem], programa, lat)
     ant = {}
     for c in range(0, t["total"] + 1):
